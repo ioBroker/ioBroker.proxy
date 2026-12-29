@@ -5,7 +5,7 @@
     "news": {
       "2.0.3": {
         "en": "Published again: 2.0.2 did not reach npm",
-        "de": "Erneut veröffentlicht: 2.0.2 erreicht npm",
+        "de": "Erneut veröffentlicht: 2.0.2 kam nicht auf npm an",
         "ru": "Снова опубликовано: версия 2.0.2 не достигла npm",
         "pt": "Republicado: 2.0.2 não atingiu npm",
         "nl": "Opnieuw gepubliceerd: 2.0.2 heeft de npm niet bereikt",

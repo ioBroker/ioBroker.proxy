@@ -44,6 +44,9 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) `http-proxy-middleware` updated to 2.0.12
+
 ### 2.0.3 (2026-12-29)
 - (@GermanBluefox) Published again: 2.0.2 did not reach npm
 
