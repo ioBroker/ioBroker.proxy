@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "proxy",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "news": {
+      "2.0.2": {
+        "en": "Fixed: the web socket connections of web and vis-2 broke as soon as a proxy rule was used (ioBroker.web#774)\nWeb socket connections to the devices work again, and they go through the authentication of web",
+        "de": "Behoben: Die Web-Socket-Verbindungen von Web und Vis-2 brachen ab, sobald eine Proxyregel benutzt wurde (ioBroker.Web #774)\nWeb-Socket-Verbindungen zu den Geräten funktionieren wieder und sie authentifizieren sich",
+        "ru": "Исправлено: соединения между веб-сокетами web и vis-2 прерывались, как только было использовано правило прокси-сервера (IOBroker.web #774)\nПодключения через веб-сокеты к устройствам снова работают, и они проходят аутентификацию через Интернет",
+        "pt": "Corrigido: as conexões web e vis-2 quebravam assim que uma regra proxy era usada (IOBroker.Web #774)\nAs conexões de soquete web aos dispositivos voltam a funcionar e passam pela autenticação da web",
+        "nl": "Opgelost: de websocketverbindingen tussen web en vis-2 zijn verbroken zodra een proxyregel werd gebruikt (IOBroker.web #774)\nDe websocketverbindingen met de apparaten werken weer, en ze verlopen via de authenticatie van het web",
+        "fr": "Corrigé : le socket Web de Web et de Vis-2 a été interrompu dès qu'une règle proxy a été utilisée (IObroker.Web #774)\nLes connexions Web aux appareils fonctionnent à nouveau, grâce à l'authentification Web",
+        "it": "Risolto: le connessioni web e vis-2 si rompevano non appena si usava una regola proxy (IObroker.Web #774)\nLe connessioni Web Socket ai dispositivi funzionano di nuovo e si autenticano via web",
+        "es": "Corregido: las conexiones web de Web y vis-2 se rompían en cuanto se usó una regla de proxy (IOBroker.Web #774)\nLas conexiones web a los dispositivos vuelven a funcionar y pasan por la autenticación de la web",
+        "pl": "Naprawiono: połączenia gniazda sieciowego sieci i vis-2 zerwały się, gdy tylko użyto reguły proxy (IOBroker.web #774)\nPołączenia gniazd sieciowych z urządzeniami działają ponownie i przechodzą przez uwierzytelnianie sieci",
+        "uk": "Виправлено: з'єднання веб-сокетів Web та vis-2 зламалися, як тільки було використано правило проксі (IObroker.web #774)\nПідключення веб-сокетів до пристроїв знову працюють, і вони проходять через аутентифікацію веб",
+        "zh-cn": "修复：使用代理规则后，Web 和 vis-2 的 Web 套接字连接立即中断 (iobroker.Web #774)\n与设备的 Web 套接字连接再次起作用，它们需要通过 Web 身份验证"
+      },
       "2.0.1": {
         "en": "**Breaking change:** Node.js >= 22.19 and admin >= 7.6.20 are required now\nThe adapter was refactored to TypeScript and JsonConfig; `request` was replaced by `axios` and `mime` by `mime-types`\nFixed: files outside of a configured local directory could be read via \"..\" in the path\nFixed: the timeout check was not stopped when web unloaded the extension\nDocumented how to install the routes directly below the root of the web server (route path `/`) (#133)\nAdapter requires js-controller >= 6.0.11 now.\nCredentials are masked in all log lines (`user:pass@` and query parameters like `password`, `user`, `token`, `apikey`); the proxy options are logged at debug level only (#276)",
         "de": "**Aktuelle Änderung: ** Node.js >= 22.19 und admin >= 7.6.20 sind jetzt nötig\nDer Adapter wurde auf TypeScript und JsonConfig umgestellt; `Request` durch `axios` und `mime` durch `mime-types`\nBehoben: Dateien außerhalb des lokalen Ordners waren mit „..“ im Pfad lesbar\nBehoben: Der Timeout wurde beim Entladen der Extension nicht gestoppt\nDokumentiert, wie man die Routen direkt im Stammverzeichnis des Webservers installiert (#133)\nAdapter benötigt jetzt JS-Controller >= 6.0.11.\nAnmeldedaten sind maskiert (`user:pass@` und Abfrageparameter wie `password`, `user`, `token`, `apikey`); die Proxyoptionen werden nur auf Debug-Ebene geloggt (#276)",
@@ -80,19 +93,6 @@
         "pl": "Poprawiony błąd dostępu do lokalnych plików",
         "uk": "Виправлено помилку доступу до локальних файлів",
         "zh-cn": "纠正了对本地文件的访问错误"
-      },
-      "1.2.0": {
-        "en": "dependencies updated",
-        "de": "Abhängigkeiten aktualisiert",
-        "ru": "обновлены зависимости",
-        "pt": "dependências atualizadas",
-        "nl": "afhankelijkheden bijgewerkt",
-        "fr": "dépendances mises à jour",
-        "it": "dipendenze aggiornate",
-        "es": "dependencias actualizadas",
-        "pl": "zależności zaktualizowane",
-        "uk": "Оновлено залежності",
-        "zh-cn": "依赖关系已更新"
       }
     },
     "titleLang": {

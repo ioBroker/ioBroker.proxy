@@ -44,7 +44,7 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.0.2 (2026-12-29)
 - (@GermanBluefox) Fixed: the web socket connections of web and vis-2 broke as soon as a proxy rule was used (ioBroker.web#774)
 - (@GermanBluefox) Web socket connections to the devices work again, and they go through the authentication of web
 
@@ -66,10 +66,6 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
 ### 1.3.0 (2022-05-30)
 * (Apollon77) Allow to configure the maximum parallel requests by route and/or globally. Default is 10 as of now too
 * (Apollon77) Try to prevent crashes by socket errors
-
-### 1.2.2 (2021-03-07)
-* (Apollon77) Fallback to "application/octet-stream" when mime type for a file could not be determined
-* (Apollon77) Cut filenames when looking them up in the filesystem if "?" or "#" are included
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
