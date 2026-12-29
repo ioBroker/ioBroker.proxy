@@ -2,7 +2,7 @@
 
 // Tests build/lib/proxy.js (run `npm run build` first)
 const assert = require('node:assert');
-const { createServer, get } = require('node:http');
+const { createServer, get, request } = require('node:http');
 const { mkdtempSync, writeFileSync, mkdirSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -33,10 +33,14 @@ function createFakeAdapter() {
     };
 }
 
-/** Minimal express: `use(path, handler)` with prefix match and the response helpers used by the extension */
+/**
+ * Minimal express: `use(path, handler)` with prefix match and the response helpers used by the extension. Like the real
+ * app it is the function that handles a request; `guard` stands for the authentication of web in front of the routes
+ */
 function createFakeApp() {
     const routes = [];
-    const app = {
+    const app = Object.assign((req, res) => app.handle(req, res), {
+        guard: null,
         use: (path, handler) => routes.push({ path, handler }),
         handle: (req, res) => {
             res.status = code => {
@@ -60,12 +64,17 @@ function createFakeApp() {
                 res.end(body);
                 return res;
             };
+            if (app.guard && !app.guard(req)) {
+                res.status(401).send('login first');
+                return;
+            }
             const route = routes.find(r => req.url.startsWith(r.path));
             if (!route) {
                 res.status(404).send('no route');
                 return;
             }
             const originalUrl = req.url;
+            req.originalUrl = originalUrl;
             req.url = req.url.substring(route.path.length);
             if (!req.url.startsWith('/')) {
                 req.url = `/${req.url}`;
@@ -75,7 +84,7 @@ function createFakeApp() {
                 res.status(404).send('next');
             });
         },
-    };
+    });
     return app;
 }
 
@@ -88,6 +97,42 @@ function listen(handler) {
 
 function close(server) {
     return new Promise(resolve => server.close(() => resolve()));
+}
+
+/** Answers an upgrade and sends everything back with the name in front */
+function acceptUpgrade(name, socket) {
+    socket.on('error', () => {});
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n');
+    socket.on('data', data => socket.write(`${name}:${data}`));
+    socket.on('end', () => socket.end());
+}
+
+/**
+ * Opens a web socket connection, sends "hi" and collects what comes back for a short time
+ *
+ * @param url URL of the web server
+ * @param path path with query
+ */
+function upgrade(url, path) {
+    return new Promise((resolve, reject) => {
+        const req = request(url + path, { headers: { Connection: 'Upgrade', Upgrade: 'websocket' } });
+        req.on('error', reject);
+        req.on('response', res => {
+            let body = '';
+            res.on('data', data => (body += data)).on('end', () => resolve({ status: res.statusCode, body }));
+        });
+        req.on('upgrade', (res, socket, head) => {
+            let body = head.toString();
+            socket.on('error', () => {});
+            socket.on('data', data => (body += data));
+            socket.write('hi');
+            setTimeout(() => {
+                socket.destroy();
+                resolve({ status: res.statusCode, body });
+            }, 150);
+        });
+        req.end();
+    });
 }
 
 function instance(native) {
@@ -117,6 +162,9 @@ describe('ProxyExtension', () => {
             if (req.url.startsWith('/missing')) {
                 res.writeHead(404, { 'Content-Type': 'text/plain' });
                 res.end('not here');
+            } else if (req.url.startsWith('/no-sockets')) {
+                res.writeHead(400, { 'Content-Type': 'text/plain', 'Content-Length': 10 });
+                res.end('no sockets');
             } else if (req.url.startsWith('/redirect')) {
                 res.writeHead(302, { Location: '/hello' });
                 res.end();
@@ -309,6 +357,108 @@ describe('ProxyExtension', () => {
             res = await fetch(`${webUrl}/proxy.0/cam/x`);
             assert.strictEqual(res.status, 404);
             assert.ok((await res.text()).startsWith('[proxy] Cannot read file: Error: connect'));
+        });
+    });
+
+    describe('web sockets', () => {
+        let app;
+        let upgrades;
+        let device;
+        let deviceUrl;
+
+        beforeEach(async () => {
+            upgrades = [];
+            device = await listen((_req, res) => res.end('device'));
+            device.on('upgrade', (req, socket) => {
+                upgrades.push(req.url);
+                acceptUpgrade('device', socket);
+            });
+            deviceUrl = `http://127.0.0.1:${device.address().port}`;
+        });
+
+        afterEach(async () => {
+            device.closeAllConnections();
+            await close(device);
+        });
+
+        /** Web with its own socket, which answers every upgrade whatever the path is, like that of web 10 */
+        async function startWeb(native) {
+            adapter = createFakeAdapter();
+            app = createFakeApp();
+            web = createServer((req, res) => app(req, res));
+            extension = new ProxyExtension(web, {}, adapter, instance(native), app);
+            web.on('upgrade', (_req, socket) => acceptUpgrade('web', socket));
+            await new Promise(resolve => web.listen(0, '127.0.0.1', resolve));
+            webUrl = `http://127.0.0.1:${web.address().port}`;
+        }
+
+        it('should leave the socket of web alone, also after a request to a rule (web#774)', async () => {
+            await startWeb({
+                rules: [
+                    { regex: 'cam/', url: targetUrl },
+                    { regex: 'dev', url: deviceUrl },
+                ],
+            });
+            for (const path of ['/proxy.0/cam/snap.jpg', '/proxy.0/dev/x']) {
+                assert.strictEqual((await fetch(webUrl + path)).status, 200);
+            }
+            for (const path of ['/?sid=1&name=vis-2', '/proxy.0/device', '/proxy.0', '/other?x=/proxy.0/dev/']) {
+                assert.deepStrictEqual(await upgrade(webUrl, path), { status: 101, body: 'web:hi' }, path);
+            }
+            assert.deepStrictEqual(upgrades, []);
+            assert.strictEqual(web.listenerCount('upgrade'), 1);
+        });
+
+        it('should forward the web sockets of a rule without the route, and only there', async () => {
+            await startWeb({ rules: [{ regex: 'dev/', url: deviceUrl }] });
+            assert.deepStrictEqual(await upgrade(webUrl, '/proxy.0/dev/live?a=1'), { status: 101, body: 'device:hi' });
+            assert.strictEqual(upgrades.length, 1);
+            assert.match(upgrades[0], /^\/+live\?a=1$/);
+        });
+
+        it('should not take the root from web', async () => {
+            await startWeb({ route: '/', rules: [{ regex: '', url: deviceUrl }] });
+            assert.deepStrictEqual(await upgrade(webUrl, '/?sid=1'), { status: 101, body: 'web:hi' });
+            assert.deepStrictEqual(upgrades, []);
+        });
+
+        it('should respect the authentication of web', async () => {
+            await startWeb({ rules: [{ regex: 'dev/', url: deviceUrl }] });
+            app.guard = req => req.headers.cookie === 'ok';
+            assert.deepStrictEqual(await upgrade(webUrl, '/proxy.0/dev/live'), { status: 401, body: 'login first' });
+            assert.deepStrictEqual(upgrades, []);
+        });
+
+        it('should pass on the answer of a device without web sockets, and survive an unreachable one', async () => {
+            await startWeb({
+                rules: [
+                    { regex: 'cam/', url: targetUrl },
+                    { regex: 'off/', url: 'http://127.0.0.1:1' },
+                ],
+            });
+            assert.deepStrictEqual(await upgrade(webUrl, '/proxy.0/cam/no-sockets'), {
+                status: 400,
+                body: 'no sockets',
+            });
+            await assert.rejects(upgrade(webUrl, '/proxy.0/off/live'));
+            assert.deepStrictEqual(await upgrade(webUrl, '/?sid=1'), { status: 101, body: 'web:hi' });
+        });
+
+        it('should give everything back to web when it is unloaded, also with two instances', async () => {
+            await startWeb({ rules: [{ regex: 'dev/', url: deviceUrl }] });
+            const second = new ProxyExtension(
+                web,
+                {},
+                adapter,
+                { ...instance({ rules: [{ regex: 'dev/', url: deviceUrl }] }), _id: 'system.adapter.proxy.1' },
+                app,
+            );
+            await extension.unload();
+            assert.strictEqual((await upgrade(webUrl, '/proxy.0/dev/live')).body, 'web:hi');
+            assert.strictEqual((await upgrade(webUrl, '/proxy.1/dev/live')).body, 'device:hi');
+            await second.unload();
+            assert.strictEqual((await upgrade(webUrl, '/proxy.1/dev/live')).body, 'web:hi');
+            assert.strictEqual(web.listenerCount('upgrade'), 1);
         });
     });
 });

@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import type { Server } from 'node:http';
+import { ServerResponse, type IncomingMessage, type Server } from 'node:http';
+import type { Socket } from 'node:net';
 import { extname, isAbsolute, normalize, relative } from 'node:path';
 
 import axios, { type AxiosResponse, type RawAxiosRequestHeaders } from 'axios';
 import { createProxyMiddleware, type Options } from 'http-proxy-middleware';
 import * as mime from 'mime-types';
 
-import type { NextFunction, ProxyRequest, ProxyResponse, ProxyRule, WebApp } from './types';
+import type { NextFunction, ProxyRequest, ProxyResponse, ProxyRule, Upgrade, WebApp } from './types';
 import { maskUrl, toInt } from './utils';
 
 /** `request` (used by the simple proxy before axios) did not follow redirects for these methods */
@@ -46,16 +47,20 @@ class ProxyExtension {
     private readonly parallelRequests: number;
     private readonly rules: ProxyRule[];
     private interval: ioBroker.Interval | null | undefined = null;
+    /** Web socket requests on their way through the routes of web */
+    private readonly upgrades = new WeakMap<IncomingMessage, Upgrade>();
+    /** Gives the upgrades of the server back to web */
+    private releaseUpgrades: (() => void) | null = null;
 
     /**
-     * @param _server http or https node.js server of the web adapter
+     * @param server http or https node.js server of the web adapter
      * @param _webSettings settings of the web server, like `{ secure: settings.secure, port: settings.port }`
      * @param adapter the web adapter, not this one
      * @param instanceSettings instance object of this proxy instance with common and native
      * @param app express application of the web adapter
      */
     public constructor(
-        _server: Server,
+        server: Server,
         _webSettings: Record<string, unknown>,
         adapter: ioBroker.Adapter,
         instanceSettings: ioBroker.InstanceObject | undefined,
@@ -96,6 +101,74 @@ class ProxyExtension {
         for (const rule of this.rules) {
             this.oneRule(rule);
         }
+        if (this.rules.some(rule => rule.handler)) {
+            this.takeUpgrades(server);
+        }
+    }
+
+    /**
+     * Takes the web socket requests for the routes of this extension, all others stay with web.
+     *
+     * The socket of web answers every upgrade of the server, whatever its path is. A listener for `upgrade` would only
+     * be a second one that writes to the same connection, so the request must not reach the listeners at all (web#774).
+     */
+    private takeUpgrades(server: Server): void {
+        if (typeof server?.emit !== 'function') {
+            return;
+        }
+        const emit = server.emit;
+        const hadOwnEmit = Object.hasOwn(server, 'emit');
+        let active = true;
+
+        const filter = (event: string | symbol, ...args: unknown[]): boolean => {
+            if (active && event === 'upgrade') {
+                const [req, socket, head] = args as [IncomingMessage, Socket, Buffer];
+                if (this.rules.some(rule => rule.handler && this.isOwnPath(rule, req.url || ''))) {
+                    this.handleUpgrade(req, socket, head);
+                    return true;
+                }
+            }
+            return Reflect.apply(emit, server, [event, ...args]) as boolean;
+        };
+        server.emit = filter as Server['emit'];
+
+        this.releaseUpgrades = () => {
+            active = false;
+            // another extension may have wrapped it meanwhile: then the inactive filter stays in the chain
+            if (server.emit === filter) {
+                if (hadOwnEmit) {
+                    server.emit = emit;
+                } else {
+                    Reflect.deleteProperty(server, 'emit');
+                }
+            }
+        };
+    }
+
+    /** Whether the URL belongs to the rule, like `app.use()` decides it. The root itself is the socket of web */
+    private isOwnPath(rule: ProxyRule, url: string): boolean {
+        const path = url.split('?')[0].toLowerCase();
+        const mount = `/${this.route}${rule.regex}`.toLowerCase().replace(/\/+$/, '');
+        return !!mount && (path === mount || path.startsWith(`${mount}/`));
+    }
+
+    /**
+     * Sends a web socket request through the routes of web like any other request, so its authentication and white list
+     * apply. It ends in the route of the rule, see {@link installProxy}, or web answers it, e.g. with the login page.
+     */
+    private handleUpgrade(req: IncomingMessage, socket: Socket, head: Buffer): void {
+        // nobody else listens, and an error without a listener would terminate web
+        socket.on('error', err =>
+            this.adapter.log.debug(`[proxy] Socket Error for ${maskUrl(req.url || '')}: ${err.toString()}`),
+        );
+        // Without a reader the end of the client is not seen, so a refused connection would stay open
+        socket.on('finish', () => socket.resume());
+        const res = new ServerResponse(req);
+        res.shouldKeepAlive = false;
+        res.assignSocket(socket);
+        res.on('finish', () => socket.end());
+        this.upgrades.set(req, { socket, head });
+        this.app(req, res);
     }
 
     /** Drops finished requests and requests that exceeded the timeout of their rule */
@@ -238,7 +311,8 @@ class ProxyExtension {
     private installProxy(rule: ProxyRule): void {
         const options: Options = {
             target: rule.url,
-            ws: true,
+            // With `true` the middleware takes all upgrades of the server, also those of web, see takeUpgrades()
+            ws: false,
             secure: false,
             changeOrigin: false,
             proxyTimeout: rule.timeout,
@@ -246,11 +320,15 @@ class ProxyExtension {
             xfwd: true,
             onError: (err, req, res /* , target*/) => {
                 const response = res as ProxyResponse;
+                // for web sockets `res` is the socket: http-proxy closes it, and it is no request of the rule
+                if (typeof response.writeHead !== 'function') {
+                    this.adapter.log.warn(`[proxy] Web socket error "${maskUrl(rule.url)}": ${err.toString()}`);
+                    return;
+                }
                 rule.lastError = Date.now();
                 rule.lastErrorText = err.toString();
 
                 this.adapter.log.error(`[proxy] Proxy error "${maskUrl(rule.url)}": ${err.toString()}`);
-                // for web sockets `res` is the socket
                 if (!response.writableEnded) {
                     try {
                         if (typeof response.status === 'function') {
@@ -312,6 +390,14 @@ class ProxyExtension {
                 return;
             }
 
+            const upgrade = this.upgrades.get(req);
+            if (upgrade) {
+                this.upgrades.delete(req);
+                res.detachSocket(upgrade.socket);
+                handler.upgrade?.(req as Parameters<typeof handler>[0], upgrade.socket, upgrade.head);
+                return;
+            }
+
             if (rule.request && rule.request.length > rule.parallelRequests) {
                 res.status(500).send(`[proxy] too many parallel requests for "${req.url}"!`);
                 this.adapter.log.warn(`[proxy] too many parallel requests for "${req.url}"`);
@@ -322,7 +408,7 @@ class ProxyExtension {
 
             void handler(req as Parameters<typeof handler>[0], res as Parameters<typeof handler>[1], next);
         });
-        // Subscribing `server.on('upgrade', handler.upgrade)` produces errors, so do NOT do it!
+        // Subscribing `server.on('upgrade', handler.upgrade)` produces errors, so do NOT do it! See takeUpgrades()
     }
 
     private installFileHandler(rule: ProxyRule): void {
@@ -393,6 +479,8 @@ class ProxyExtension {
             this.adapter.clearInterval(this.interval);
             this.interval = null;
         }
+        this.releaseUpgrades?.();
+        this.releaseUpgrades = null;
     }
 
     /** Called by the web adapter, when it unloads its extensions */
