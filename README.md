@@ -44,6 +44,9 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Published again: 2.0.2 did not reach npm
+
 ### 2.0.2 (2026-12-29)
 - (@GermanBluefox) Fixed: the web socket connections of web and vis-2 broke as soon as a proxy rule was used (ioBroker.web#774)
 - (@GermanBluefox) Web socket connections to the devices work again, and they go through the authentication of web
