@@ -74,7 +74,7 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
 ## License
 The MIT License (MIT)
 
-Copyright (c) 2017-2026 bluefox <dogafox@gmail.com>
+Copyright (c) 2017-2027 bluefox <dogafox@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
