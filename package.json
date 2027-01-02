@@ -1,6 +1,6 @@
 {
   "name": "iobroker.proxy",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Proxy for WEB server.",
   "author": {
     "name": "bluefox",

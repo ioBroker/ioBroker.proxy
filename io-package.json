@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "proxy",
-    "version": "2.0.3",
+    "version": "2.0.4",
     "news": {
+      "2.0.4": {
+        "en": "`http-proxy-middleware` updated to 2.0.12",
+        "de": "`http-proxy-middleware` auf 2.0.12 aktualisiert",
+        "ru": "`http-proxy-middleware` обновлён до версии 2.0.12",
+        "pt": "`http-proxy-middleware` atualizado para 2.0.12",
+        "nl": "`http-proxy-middleware` bijgewerkt naar 2.0.12",
+        "fr": "`http-proxy-middleware` mis à jour vers 2.0.12",
+        "it": "`http-proxy-middleware` aggiornato alla versione 2.0.12",
+        "es": "`http-proxy-middleware` actualizado a 2.0.12",
+        "pl": "Zaktualizowano `http-proxy-middleware` do wersji 2.0.12",
+        "uk": "`http-proxy-middleware` оновлено до версії 2.0.12",
+        "zh-cn": "`http-proxy-middleware` 已更新至 2.0.12"
+      },
       "2.0.3": {
         "en": "Published again: 2.0.2 did not reach npm",
         "de": "Erneut veröffentlicht: 2.0.2 kam nicht auf npm an",
@@ -80,19 +93,6 @@
         "pl": "Pozwól skonfigurować maksymalną liczbę równoległych żądań według trasy i/lub globalnie. Na razie domyślna wartość to 10\nStaraj się zapobiegać awariom przez błędy gniazd",
         "uk": "Дозволено налаштовувати максимальну кількість паралельних запитів для маршруту та/або глобально. Типово тепер також 10\nСпроба запобігти збоям через помилки сокетів",
         "zh-cn": "允许通过路由和/或全局配置最大并行请求。现在默认也是 10\n尝试通过套接字错误防止崩溃"
-      },
-      "1.2.2": {
-        "en": "Fallback to \"application/octet-stream\" when mime type for a file could not be determined\nCut filenames when looking them up in the filesystem if \"?\" or \"#\" are included",
-        "de": "Fallback auf \"application / octet-stream\", wenn der MIME-Typ für eine Datei nicht ermittelt werden konnte\nSchneiden Sie Dateinamen aus, wenn Sie sie im Dateisystem nachschlagen, wenn \"?\" oder \"#\" sind enthalten",
-        "ru": "Возврат к «application / octet-stream», когда тип MIME для файла не может быть определен\nВырезайте имена файлов при поиске их в файловой системе, если \"?\" или \"#\" включены",
-        "pt": "Fallback de \"application / octet-stream\" quando o tipo MIME de um arquivo não puder ser determinado\nCorte os nomes dos arquivos ao procurá-los no sistema de arquivos se \"?\" ou \"#\" estão incluídos",
-        "nl": "Terugval op \"application / octet-stream\" wanneer het mime-type voor een bestand niet kon worden bepaald\nKnip bestandsnamen bij het opzoeken in het bestandssysteem als \"?\" of \"#\" zijn inbegrepen",
-        "fr": "Revenir à \"application / octet-stream\" lorsque le type mime d'un fichier n'a pas pu être déterminé\nCoupez les noms de fichiers lorsque vous les recherchez dans le système de fichiers si \"?\" ou \"#\" sont inclus",
-        "it": "Fallback a \"application / octet-stream\" quando non è stato possibile determinare il tipo MIME per un file\nTaglia i nomi dei file quando li cerchi nel filesystem se \"?\" o \"#\" sono inclusi",
-        "es": "Volver a \"application / octet-stream\" cuando no se pudo determinar el tipo de mime de un archivo\nCorte los nombres de archivo cuando los busque en el sistema de archivos si \"?\" o \"#\" están incluidos",
-        "pl": "Powrót do „application / octet-stream”, gdy nie można określić typu MIME dla pliku\nWytnij nazwy plików podczas wyszukiwania ich w systemie plików, jeśli \"?\" lub „#” są uwzględnione",
-        "uk": "Резервний тип \"application/octet-stream\", якщо MIME-тип файлу не вдалося визначити\nІмена файлів обрізаються під час пошуку у файловій системі, якщо містять \"?\" або \"#\"",
-        "zh-cn": "无法确定文件的哑剧类型时回退到“应用程序/八位字节流”\n如果在文件系统中查找文件名，则剪切文件名是否为“？”或包含“＃”"
       }
     },
     "titleLang": {

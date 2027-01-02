@@ -44,7 +44,7 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
     ### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.0.4 (2027-01-02)
 - (@GermanBluefox) `http-proxy-middleware` updated to 2.0.12
 
 ### 2.0.3 (2026-12-29)
@@ -65,9 +65,6 @@ You can read more about context [here](https://www.npmjs.com/package/http-proxy-
 
 ### 1.3.2 (2022-10-01)
 * (Apollon77) Allow to also proxy files directly
-
-### 1.3.1 (2022-06-02)
-* (Apollon77) Revert the automatic WS upgrade call added in 1.3.0 because produced sometimes issues with websocket connections
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
